@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Social Media App</title>
+
+  <style>
+    body {
+      font-family: Arial;
+      background: #f2f2f2;
+      text-align: center;
+    }
+
+    h2 {
+      margin-top: 20px;
+    }
+
+    #feed {
+      width: 400px;
+      margin: auto;
+    }
+
+    .post {
+      background: white;
+      padding: 10px;
+      margin: 10px;
+      border-radius: 10px;
+      text-align: left;
+    }
+
+    input {
+      padding: 6px;
+      width: 65%;
+      margin-top: 10px;
+    }
+
+    button {
+      padding: 6px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+
+<body>
+
+<h2>📱 Social Media Platform</h2>
+
+<!-- POST INPUT -->
+<input id="postInput" placeholder="Write something..." />
+<button type="button" onclick="addPost()">Post</button>
+
+<div id="feed"></div>
+
+<script>
+
+// 🔄 Load Posts
+async function loadPosts() {
+  const res = await fetch("/getPosts");
+  const data = await res.json();
+
+  const feed = document.getElementById("feed");
+  feed.innerHTML = "";
+
+  data.forEach(p => {
+    feed.innerHTML += `
+      <div class="post">
+        <p>${p.text}</p>
+
+        ❤️ ${p.likes}
+        <button onclick="likePost(${p.id})">Like</button>
+
+        <br><br>
+
+        <input id="c${p.id}" placeholder="Comment..." />
+        <button onclick="addComment(${p.id})">Comment</button>
+
+        <div>
+          ${p.comments.map(c => `<p>💬 ${c}</p>`).join("")}
+        </div>
+      </div>
+    `;
+  });
+}
+
+// ➕ Add Post
+async function addPost() {
+  const input = document.getElementById("postInput");
+  const text = input.value.trim();
+
+  if (text === "") return;
+
+  await fetch("/addPost", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ text })
+  });
+
+  input.value = "";
+  loadPosts();
+}
+
+// ❤️ Like
+async function likePost(id) {
+  await fetch(`/like/${id}`, { method: "POST" });
+  loadPosts();
+}
+
+// 💬 Comment
+async function addComment(id) {
+  const input = document.getElementById("c" + id);
+  const comment = input.value.trim();
+
+  if (comment === "") return;
+
+  await fetch(`/comment/${id}`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ comment })
+  });
+
+  input.value = "";
+  loadPosts();
+}
+
+// 🚀 Load on start
+loadPosts();
+
+</script>
+
+</body>
+</html>
